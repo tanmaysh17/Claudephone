@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- Run this file once in a browser to regenerate the PNG icons if needed -->
+<html><body>
+<canvas id="c192" width="192" height="192"></canvas>
+<canvas id="c512" width="512" height="512"></canvas>
+<script>
+function draw(id) {
+  const canvas = document.getElementById(id);
+  const sz = canvas.width;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#6b4c8a';
+  ctx.beginPath();
+  ctx.roundRect(0, 0, sz, sz, sz * 0.22);
+  ctx.fill();
+  ctx.font = `${sz * 0.55}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('👶', sz/2, sz/2 + sz*0.04);
+  canvas.toBlob(blob => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `icon-${sz}.png`;
+    a.click();
+  });
+}
+draw('c192'); draw('c512');
+</script>
+</body></html>

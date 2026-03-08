@@ -2,40 +2,252 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Phone Directory Search</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#6b4c8a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Baby Tracker" />
+  <title>Baby Tracker</title>
+  <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="container">
-    <h1>Phone Directory</h1>
-    <div class="search-bar">
-      <input
-        type="text"
-        id="searchInput"
-        placeholder="Search by name, phone, or email..."
-        autocomplete="off"
-      />
-      <button id="clearBtn" title="Clear search">&#x2715;</button>
+
+  <!-- Setup screen (shown when no Firebase config) -->
+  <div id="setupScreen" class="screen hidden">
+    <div class="setup-card">
+      <div class="setup-icon">👶</div>
+      <h1>Baby Sleep Tracker</h1>
+      <p>Enter your Firebase config to sync between devices</p>
+      <div class="setup-fields">
+        <input type="text" id="cfgApiKey" placeholder="apiKey" autocomplete="off" />
+        <input type="text" id="cfgProjectId" placeholder="projectId" autocomplete="off" />
+        <input type="text" id="cfgAppId" placeholder="appId" autocomplete="off" />
+      </div>
+      <button class="btn-primary" id="saveConfigBtn">Connect & Start</button>
+      <button class="btn-ghost" id="localModeBtn">Use Local Only (no sync)</button>
+      <p class="setup-hint">
+        Free Firebase setup: <strong>console.firebase.google.com</strong><br/>
+        Create project → Add web app → Copy config
+      </p>
     </div>
-    <div class="filters">
-      <label>
-        <input type="radio" name="filter" value="all" checked /> All
-      </label>
-      <label>
-        <input type="radio" name="filter" value="name" /> Name
-      </label>
-      <label>
-        <input type="radio" name="filter" value="phone" /> Phone
-      </label>
-      <label>
-        <input type="radio" name="filter" value="email" /> Email
-      </label>
-    </div>
-    <div id="resultsCount" class="results-count"></div>
-    <ul id="directoryList" class="directory-list"></ul>
-    <p id="noResults" class="no-results hidden">No contacts found.</p>
   </div>
+
+  <!-- Main App -->
+  <div id="app" class="hidden">
+
+    <!-- Header -->
+    <header>
+      <div class="header-left">
+        <span class="baby-name" id="babyNameDisplay">Baby</span>
+        <span class="live-clock" id="liveClock"></span>
+      </div>
+      <div class="header-right">
+        <button class="icon-btn" id="voiceBtn" title="Voice command">🎤</button>
+        <button class="icon-btn" id="settingsBtn" title="Settings">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Voice feedback banner -->
+    <div id="voiceBanner" class="voice-banner hidden">
+      <span id="voiceText">Listening…</span>
+    </div>
+
+    <!-- Today's Schedule Strip -->
+    <div class="schedule-strip">
+      <div class="strip-label">Today's Schedule</div>
+      <div id="scheduleItems" class="strip-items"></div>
+    </div>
+
+    <!-- Tabs -->
+    <nav class="tabs">
+      <button class="tab active" data-tab="log">Log</button>
+      <button class="tab" data-tab="history">History</button>
+      <button class="tab" data-tab="stats">Stats</button>
+    </nav>
+
+    <!-- Log Tab -->
+    <div id="tabLog" class="tab-content active">
+
+      <!-- Quick Log Buttons -->
+      <section class="quick-log">
+        <h2>Quick Log</h2>
+        <div class="quick-grid">
+          <button class="quick-btn sleep" data-type="nap" id="napToggleBtn">
+            <span class="quick-icon">😴</span>
+            <span class="quick-label" id="napBtnLabel">Start Nap</span>
+          </button>
+          <button class="quick-btn night" data-type="night" id="nightToggleBtn">
+            <span class="quick-icon">🌙</span>
+            <span class="quick-label" id="nightBtnLabel">Bedtime</span>
+          </button>
+          <button class="quick-btn feed" data-type="feed" id="feedBtn">
+            <span class="quick-icon">🍼</span>
+            <span class="quick-label">Log Feed</span>
+          </button>
+          <button class="quick-btn food" data-type="meal" id="mealBtn">
+            <span class="quick-icon">🥣</span>
+            <span class="quick-label">Log Meal</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Active Nap Timer -->
+      <div id="activeNapCard" class="active-card hidden">
+        <div class="active-icon">😴</div>
+        <div class="active-info">
+          <div class="active-title">Nap in progress</div>
+          <div class="active-timer" id="napTimer">0:00</div>
+          <div class="active-since" id="napSince"></div>
+        </div>
+        <button class="btn-end" id="endNapBtn">End Nap</button>
+      </div>
+
+      <!-- Active Night Timer -->
+      <div id="activeNightCard" class="active-card night-active hidden">
+        <div class="active-icon">🌙</div>
+        <div class="active-info">
+          <div class="active-title">Night sleep in progress</div>
+          <div class="active-timer" id="nightTimer">0:00</div>
+          <div class="active-since" id="nightSince"></div>
+        </div>
+        <button class="btn-end" id="endNightBtn">Wake Up</button>
+      </div>
+
+      <!-- Manual Entry -->
+      <section class="manual-entry">
+        <h2>Manual Entry</h2>
+        <div class="manual-form">
+          <select id="manualType">
+            <option value="nap">Nap</option>
+            <option value="night">Night Sleep</option>
+            <option value="feed">Feed</option>
+            <option value="breakfast">Breakfast</option>
+            <option value="lunch">Lunch</option>
+            <option value="dinner">Dinner</option>
+            <option value="topoff">Top Off Feed</option>
+          </select>
+          <div class="time-row">
+            <div class="time-field">
+              <label>Start</label>
+              <input type="time" id="manualStart" />
+            </div>
+            <div class="time-field" id="endTimeField">
+              <label>End</label>
+              <input type="time" id="manualEnd" />
+            </div>
+          </div>
+          <input type="text" id="manualNote" placeholder="Note (optional)" />
+          <button class="btn-primary" id="manualSaveBtn">Add Entry</button>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- History Tab -->
+    <div id="tabHistory" class="tab-content hidden">
+      <div class="history-header">
+        <button class="date-nav" id="histPrev">‹</button>
+        <span class="history-date" id="historyDateLabel"></span>
+        <button class="date-nav" id="histNext">›</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </div>
+
+    <!-- Stats Tab -->
+    <div id="tabStats" class="tab-content hidden">
+      <div class="stats-grid" id="statsGrid"></div>
+    </div>
+
+  </div>
+
+  <!-- Feed Detail Modal -->
+  <div id="feedModal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Log Feed</h3>
+      <div class="modal-row">
+        <label>Amount (oz)</label>
+        <input type="number" id="feedOz" min="0" max="16" step="0.5" value="4" />
+      </div>
+      <div class="modal-row">
+        <label>Type</label>
+        <select id="feedType">
+          <option value="bottle">Bottle</option>
+          <option value="breast">Breast</option>
+          <option value="formula">Formula</option>
+        </select>
+      </div>
+      <div class="modal-row">
+        <label>Time</label>
+        <input type="time" id="feedTime" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="feedCancelBtn">Cancel</button>
+        <button class="btn-primary" id="feedSaveBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Meal Detail Modal -->
+  <div id="mealModal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Log Meal</h3>
+      <div class="modal-row">
+        <label>Meal</label>
+        <select id="mealType">
+          <option value="breakfast">Breakfast</option>
+          <option value="lunch">Lunch</option>
+          <option value="dinner">Dinner</option>
+          <option value="topoff">Top Off Feed</option>
+          <option value="snack">Snack</option>
+        </select>
+      </div>
+      <div class="modal-row">
+        <label>Time</label>
+        <input type="time" id="mealTime" />
+      </div>
+      <div class="modal-row">
+        <label>Note</label>
+        <input type="text" id="mealNote" placeholder="e.g. ate well, refused veggies" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="mealCancelBtn">Cancel</button>
+        <button class="btn-primary" id="mealSaveBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Settings</h3>
+      <div class="modal-row">
+        <label>Baby's Name</label>
+        <input type="text" id="settingName" placeholder="e.g. Emma" />
+      </div>
+      <div class="modal-row">
+        <label>Schedule</label>
+        <select id="settingSchedule">
+          <option value="9-10mo">9-10 Month</option>
+          <option value="6-8mo">6-8 Month</option>
+          <option value="custom">Custom</option>
+        </select>
+      </div>
+      <div class="modal-row settings-firebase">
+        <label>Firebase Config</label>
+        <button class="btn-ghost small" id="reconfigFirebaseBtn">Reconfigure</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="settingsCancelBtn">Cancel</button>
+        <button class="btn-primary" id="settingsSaveBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Firebase SDKs (loaded dynamically if configured) -->
   <script src="app.js"></script>
 </body>
 </html>
