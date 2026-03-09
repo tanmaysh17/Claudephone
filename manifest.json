@@ -4,8 +4,8 @@
   "description": "Track your baby's sleep, naps, and feeds with real-time sync",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f5f0fa",
-  "theme_color": "#6b4c8a",
+  "background_color": "#fff8fa",
+  "theme_color": "#d4637a",
   "orientation": "portrait",
   "icons": [
     {
