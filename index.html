@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#6b4c8a" />
+  <meta name="theme-color" content="#d4637a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Baby Tracker" />
@@ -13,22 +13,22 @@
 </head>
 <body>
 
-  <!-- Setup screen (shown when no Firebase config) -->
+  <!-- Setup screen -->
   <div id="setupScreen" class="screen hidden">
     <div class="setup-card">
-      <div class="setup-icon">👶</div>
-      <h1>Baby Sleep Tracker</h1>
-      <p>Enter your Firebase config to sync between devices</p>
+      <div class="setup-icon">🌸</div>
+      <h1>Baby Tracker</h1>
+      <p>Enter your Firebase config to sync between devices, or use local-only mode.</p>
       <div class="setup-fields">
-        <input type="text" id="cfgApiKey" placeholder="apiKey" autocomplete="off" />
+        <input type="text" id="cfgApiKey"    placeholder="apiKey"    autocomplete="off" />
         <input type="text" id="cfgProjectId" placeholder="projectId" autocomplete="off" />
-        <input type="text" id="cfgAppId" placeholder="appId" autocomplete="off" />
+        <input type="text" id="cfgAppId"     placeholder="appId"     autocomplete="off" />
       </div>
-      <button class="btn-primary" id="saveConfigBtn">Connect & Start</button>
-      <button class="btn-ghost" id="localModeBtn">Use Local Only (no sync)</button>
+      <button class="btn-primary" id="saveConfigBtn">Connect &amp; Start</button>
+      <button class="btn-ghost"   id="localModeBtn">Use Local Only (no sync)</button>
       <p class="setup-hint">
         Free Firebase setup: <strong>console.firebase.google.com</strong><br/>
-        Create project → Add web app → Copy config
+        Create project → Add web app → Copy the config values above.
       </p>
     </div>
   </div>
@@ -48,6 +48,12 @@
       </div>
     </header>
 
+    <!-- Persistent tracking banner (visible when nap/night is active) -->
+    <div id="trackingBanner" class="tracking-banner hidden">
+      <span class="dot-pulse"></span>
+      <span id="trackingBannerText"></span>
+    </div>
+
     <!-- Voice feedback banner -->
     <div id="voiceBanner" class="voice-banner hidden">
       <span id="voiceText">Listening…</span>
@@ -56,7 +62,9 @@
     <!-- Today's Schedule Strip -->
     <div class="schedule-strip">
       <div class="strip-label">Today's Schedule</div>
-      <div id="scheduleItems" class="strip-items"></div>
+      <div class="strip-scroll">
+        <div id="scheduleItems" class="strip-items"></div>
+      </div>
     </div>
 
     <!-- Tabs -->
@@ -66,57 +74,59 @@
       <button class="tab" data-tab="stats">Stats</button>
     </nav>
 
-    <!-- Log Tab -->
+    <!-- ── Log Tab ── -->
     <div id="tabLog" class="tab-content active">
 
-      <!-- Quick Log Buttons -->
+      <!-- Active Nap Timer (shown when nap in progress) -->
+      <div id="activeNapCard" class="active-card nap-active hidden">
+        <div class="active-icon">😴</div>
+        <div class="active-info">
+          <div class="active-label">Nap in progress</div>
+          <div class="active-timer" id="napTimer">0:00</div>
+          <div class="active-since" id="napSince"></div>
+          <div class="active-persist">Keeps tracking if you close the app</div>
+        </div>
+        <button class="btn-end" id="endNapBtn">End Nap</button>
+      </div>
+
+      <!-- Active Night Timer (shown when night sleep in progress) -->
+      <div id="activeNightCard" class="active-card night-active hidden">
+        <div class="active-icon">🌙</div>
+        <div class="active-info">
+          <div class="active-label">Night sleep in progress</div>
+          <div class="active-timer" id="nightTimer">0:00</div>
+          <div class="active-since" id="nightSince"></div>
+          <div class="active-persist">Keeps tracking if you close the app</div>
+        </div>
+        <button class="btn-end" id="endNightBtn">Wake Up</button>
+      </div>
+
+      <!-- Quick Log -->
       <section class="quick-log">
-        <h2>Quick Log</h2>
+        <div class="section-title">Quick Log</div>
         <div class="quick-grid">
-          <button class="quick-btn sleep" data-type="nap" id="napToggleBtn">
+          <button class="quick-btn nap" id="napToggleBtn">
             <span class="quick-icon">😴</span>
             <span class="quick-label" id="napBtnLabel">Start Nap</span>
           </button>
-          <button class="quick-btn night" data-type="night" id="nightToggleBtn">
+          <button class="quick-btn night" id="nightToggleBtn">
             <span class="quick-icon">🌙</span>
             <span class="quick-label" id="nightBtnLabel">Bedtime</span>
           </button>
-          <button class="quick-btn feed" data-type="feed" id="feedBtn">
+          <button class="quick-btn feed" id="feedBtn">
             <span class="quick-icon">🍼</span>
             <span class="quick-label">Log Feed</span>
           </button>
-          <button class="quick-btn food" data-type="meal" id="mealBtn">
+          <button class="quick-btn meal" id="mealBtn">
             <span class="quick-icon">🥣</span>
             <span class="quick-label">Log Meal</span>
           </button>
         </div>
       </section>
 
-      <!-- Active Nap Timer -->
-      <div id="activeNapCard" class="active-card hidden">
-        <div class="active-icon">😴</div>
-        <div class="active-info">
-          <div class="active-title">Nap in progress</div>
-          <div class="active-timer" id="napTimer">0:00</div>
-          <div class="active-since" id="napSince"></div>
-        </div>
-        <button class="btn-end" id="endNapBtn">End Nap</button>
-      </div>
-
-      <!-- Active Night Timer -->
-      <div id="activeNightCard" class="active-card night-active hidden">
-        <div class="active-icon">🌙</div>
-        <div class="active-info">
-          <div class="active-title">Night sleep in progress</div>
-          <div class="active-timer" id="nightTimer">0:00</div>
-          <div class="active-since" id="nightSince"></div>
-        </div>
-        <button class="btn-end" id="endNightBtn">Wake Up</button>
-      </div>
-
       <!-- Manual Entry -->
       <section class="manual-entry">
-        <h2>Manual Entry</h2>
+        <div class="section-title">Manual Entry</div>
         <div class="manual-form">
           <select id="manualType">
             <option value="nap">Nap</option>
@@ -126,14 +136,15 @@
             <option value="lunch">Lunch</option>
             <option value="dinner">Dinner</option>
             <option value="topoff">Top Off Feed</option>
+            <option value="snack">Snack</option>
           </select>
           <div class="time-row">
             <div class="time-field">
-              <label>Start</label>
+              <label>Start time</label>
               <input type="time" id="manualStart" />
             </div>
             <div class="time-field" id="endTimeField">
-              <label>End</label>
+              <label>End time</label>
               <input type="time" id="manualEnd" />
             </div>
           </div>
@@ -144,7 +155,7 @@
 
     </div>
 
-    <!-- History Tab -->
+    <!-- ── History Tab ── -->
     <div id="tabHistory" class="tab-content hidden">
       <div class="history-header">
         <button class="date-nav" id="histPrev">‹</button>
@@ -154,65 +165,71 @@
       <div id="historyList" class="history-list"></div>
     </div>
 
-    <!-- Stats Tab -->
+    <!-- ── Stats Tab ── -->
     <div id="tabStats" class="tab-content hidden">
       <div class="stats-grid" id="statsGrid"></div>
     </div>
 
-  </div>
+  </div><!-- /#app -->
 
-  <!-- Feed Detail Modal -->
+  <!-- Feed Modal -->
   <div id="feedModal" class="modal hidden">
     <div class="modal-card">
-      <h3>Log Feed</h3>
-      <div class="modal-row">
-        <label>Amount (oz)</label>
-        <input type="number" id="feedOz" min="0" max="16" step="0.5" value="4" />
-      </div>
-      <div class="modal-row">
-        <label>Type</label>
-        <select id="feedType">
-          <option value="bottle">Bottle</option>
-          <option value="breast">Breast</option>
-          <option value="formula">Formula</option>
-        </select>
-      </div>
-      <div class="modal-row">
-        <label>Time</label>
-        <input type="time" id="feedTime" />
-      </div>
-      <div class="modal-actions">
-        <button class="btn-ghost" id="feedCancelBtn">Cancel</button>
-        <button class="btn-primary" id="feedSaveBtn">Save</button>
+      <div class="modal-handle"></div>
+      <div class="modal-body">
+        <h3>🍼 Log Feed</h3>
+        <div class="modal-row">
+          <label>Amount (oz)</label>
+          <input type="number" id="feedOz" min="0" max="16" step="0.5" value="4" />
+        </div>
+        <div class="modal-row">
+          <label>Type</label>
+          <select id="feedType">
+            <option value="bottle">Bottle</option>
+            <option value="breast">Breast</option>
+            <option value="formula">Formula</option>
+          </select>
+        </div>
+        <div class="modal-row">
+          <label>Time</label>
+          <input type="time" id="feedTime" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn-ghost" id="feedCancelBtn">Cancel</button>
+          <button class="btn-primary" id="feedSaveBtn">Save</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Meal Detail Modal -->
+  <!-- Meal Modal -->
   <div id="mealModal" class="modal hidden">
     <div class="modal-card">
-      <h3>Log Meal</h3>
-      <div class="modal-row">
-        <label>Meal</label>
-        <select id="mealType">
-          <option value="breakfast">Breakfast</option>
-          <option value="lunch">Lunch</option>
-          <option value="dinner">Dinner</option>
-          <option value="topoff">Top Off Feed</option>
-          <option value="snack">Snack</option>
-        </select>
-      </div>
-      <div class="modal-row">
-        <label>Time</label>
-        <input type="time" id="mealTime" />
-      </div>
-      <div class="modal-row">
-        <label>Note</label>
-        <input type="text" id="mealNote" placeholder="e.g. ate well, refused veggies" />
-      </div>
-      <div class="modal-actions">
-        <button class="btn-ghost" id="mealCancelBtn">Cancel</button>
-        <button class="btn-primary" id="mealSaveBtn">Save</button>
+      <div class="modal-handle"></div>
+      <div class="modal-body">
+        <h3>🥣 Log Meal</h3>
+        <div class="modal-row">
+          <label>Meal</label>
+          <select id="mealType">
+            <option value="breakfast">Breakfast</option>
+            <option value="lunch">Lunch</option>
+            <option value="dinner">Dinner</option>
+            <option value="snack">Snack</option>
+            <option value="topoff">Top Off Feed</option>
+          </select>
+        </div>
+        <div class="modal-row">
+          <label>Time</label>
+          <input type="time" id="mealTime" />
+        </div>
+        <div class="modal-row">
+          <label>Note</label>
+          <input type="text" id="mealNote" placeholder="e.g. ate well, refused veggies" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn-ghost" id="mealCancelBtn">Cancel</button>
+          <button class="btn-primary" id="mealSaveBtn">Save</button>
+        </div>
       </div>
     </div>
   </div>
@@ -220,26 +237,34 @@
   <!-- Settings Modal -->
   <div id="settingsModal" class="modal hidden">
     <div class="modal-card">
-      <h3>Settings</h3>
-      <div class="modal-row">
-        <label>Baby's Name</label>
-        <input type="text" id="settingName" placeholder="e.g. Emma" />
-      </div>
-      <div class="modal-row">
-        <label>Schedule</label>
-        <select id="settingSchedule">
-          <option value="9-10mo">9-10 Month</option>
-          <option value="6-8mo">6-8 Month</option>
-          <option value="custom">Custom</option>
-        </select>
-      </div>
-      <div class="modal-row settings-firebase">
-        <label>Firebase Config</label>
-        <button class="btn-ghost small" id="reconfigFirebaseBtn">Reconfigure</button>
-      </div>
-      <div class="modal-actions">
-        <button class="btn-ghost" id="settingsCancelBtn">Cancel</button>
-        <button class="btn-primary" id="settingsSaveBtn">Save</button>
+      <div class="modal-handle"></div>
+      <div class="modal-body">
+        <h3>⚙️ Settings</h3>
+        <div class="modal-row">
+          <label>Baby's Name</label>
+          <input type="text" id="settingName" placeholder="e.g. Raya" />
+        </div>
+        <div class="modal-row">
+          <label>Schedule</label>
+          <select id="settingSchedule">
+            <option value="0-3mo">0–3 Months (Newborn)</option>
+            <option value="3-4mo">3–4 Months</option>
+            <option value="4-6mo">4–6 Months</option>
+            <option value="6-8mo">6–8 Months</option>
+            <option value="8-10mo">8–10 Months</option>
+            <option value="10-12mo">10–12 Months</option>
+            <option value="12-18mo">12–18 Months (1 Nap)</option>
+            <option value="18-24mo">18–24 Months</option>
+          </select>
+        </div>
+        <div class="modal-row">
+          <label>Firebase Sync</label>
+          <button class="btn-ghost small" id="reconfigFirebaseBtn">Reconfigure</button>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-ghost" id="settingsCancelBtn">Cancel</button>
+          <button class="btn-primary" id="settingsSaveBtn">Save</button>
+        </div>
       </div>
     </div>
   </div>
@@ -247,7 +272,6 @@
   <!-- Toast -->
   <div id="toast" class="toast hidden"></div>
 
-  <!-- Firebase SDKs (loaded dynamically if configured) -->
   <script src="app.js"></script>
 </body>
 </html>
